@@ -71,7 +71,7 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
 
 public sealed class RemotePolymorphicMapBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty>
 {
-    private readonly List<RemotePolymorphicCaseBuilderBase> _cases = [];
+    private readonly List<Func<RemotePolymorphicCase>> _cases = [];
     private readonly IReadOnlyList<RemoteValidationPathSegment> _sourcePropertySegments;
     private readonly IReadOnlyList<RemoteValidationPathSegment> _destinationPropertySegments;
     private readonly Func<TSource, TSourceProperty> _sourcePropertyAccessor;
@@ -86,12 +86,12 @@ public sealed class RemotePolymorphicMapBuilder<TSource, TDestination, TSourcePr
         _sourcePropertyAccessor = sourcePropertyAccessor;
     }
 
-    public RemotePolymorphicCaseBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty, TConcreteSource, TConcreteDestination> Map<TConcreteSource, TConcreteDestination>()
+    public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TConcreteSource, TConcreteDestination>()
         where TConcreteSource : TSourceProperty
         where TConcreteDestination : TDestinationProperty
     {
-        var builder = new RemotePolymorphicCaseBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty, TConcreteSource, TConcreteDestination>();
-        _cases.Add(builder);
+        var builder = new RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination>();
+        _cases.Add(builder.Build);
         return builder;
     }
 
@@ -100,14 +100,14 @@ public sealed class RemotePolymorphicMapBuilder<TSource, TDestination, TSourcePr
             _sourcePropertySegments,
             _destinationPropertySegments,
             _sourcePropertyAccessor,
-            _cases.Select(x => x.Build()).ToArray());
+            _cases.Select(f => f()).ToArray());
 }
 
-public sealed class RemotePolymorphicCaseBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty, TConcreteSource, TConcreteDestination> : RemotePolymorphicCaseBuilderBase
+public sealed class RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination>
 {
     private readonly List<RemoteValidationMapping> _mappings = [];
 
-    public RemotePolymorphicCaseBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty, TConcreteSource, TConcreteDestination> Map<TValue>(
+    public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TValue>(
         Expression<Func<TConcreteSource, TValue>> remoteProperty,
         Expression<Func<TConcreteDestination, TValue>> field)
     {
@@ -121,13 +121,8 @@ public sealed class RemotePolymorphicCaseBuilder<TSource, TDestination, TSourceP
         return this;
     }
 
-    internal override RemotePolymorphicCase Build()
+    internal RemotePolymorphicCase Build()
         => new(typeof(TConcreteSource), _mappings.ToArray());
-}
-
-public abstract class RemotePolymorphicCaseBuilderBase
-{
-    internal abstract RemotePolymorphicCase Build();
 }
 
 internal interface IRemoteValidationMappingRule
