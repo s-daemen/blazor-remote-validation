@@ -95,17 +95,19 @@ public partial class RemoteValidator : ComponentBase, IDisposable
 
     private void DetachValidationState()
     {
-        if (_editContext is null)
+        if (_editContext is not null)
         {
-            return;
+            _editContext.OnValidationRequested -= HandleValidationRequested;
+            _editContext.OnFieldChanged -= HandleFieldChanged;
         }
 
-        _editContext.OnValidationRequested -= HandleValidationRequested;
-        _editContext.OnFieldChanged -= HandleFieldChanged;
+        _messageStore = null;
+        _editContext = null;
     }
 
     public void Dispose()
     {
         DetachValidationState();
+        GC.SuppressFinalize(this);
     }
 }

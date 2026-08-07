@@ -222,8 +222,15 @@ internal static class RemoteValidationPath
             return RemoteValidationPathSegment.WildcardIndex();
         }
 
-        var constantValue = Expression.Lambda<Func<int>>(UnwrapConversion(expression)).Compile().Invoke();
-        return RemoteValidationPathSegment.ForIndex(constantValue);
+        expression = UnwrapConversion(expression);
+
+        if (expression is ConstantExpression { Value: int indexValue })
+        {
+            return RemoteValidationPathSegment.ForIndex(indexValue);
+        }
+
+        var compiledValue = Expression.Lambda<Func<int>>(expression).Compile().Invoke();
+        return RemoteValidationPathSegment.ForIndex(compiledValue);
     }
 
     private static Expression UnwrapConversion(Expression expression)

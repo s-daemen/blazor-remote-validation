@@ -24,6 +24,12 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
+    public void Maps_collection_quantity_indices_from_expression_templates()
+    {
+        Assert.Equal("Lines[5].Quantity", _mapper.Map("LineItems[5].Quantity"));
+    }
+
+    [Fact]
     public void Maps_collection_indices_from_raw_wildcard_templates_after_normalizing_path_tokens()
     {
         Assert.Equal("Lines[7].Quantity", _mapper.Map("LineItems.[7].Quantity"));

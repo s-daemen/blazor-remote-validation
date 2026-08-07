@@ -51,7 +51,7 @@ internal static class RemoteValidationFieldIdentifierFactory
     {
         var property = instance.GetType().GetProperty(
             propertyName,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            BindingFlags.Instance | BindingFlags.Public);
 
         return property?.GetValue(instance);
     }

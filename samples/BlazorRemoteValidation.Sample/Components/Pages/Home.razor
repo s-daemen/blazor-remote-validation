@@ -193,6 +193,7 @@
         [
             new("Customer.Name", "This customer name is already in use."),
             new("ShippingAddress.Street", "Street must include a house number."),
+            new("ShippingAddress.City", "City is outside the remote delivery area."),
             new($"LineItems[{request.LineItems.Count - 1}].Sku", "This SKU is not available for remote ordering."),
             new($"LineItems[{request.LineItems.Count - 1}].Quantity", "Quantity exceeds the available stock."),
             new(null, "The remote service rejected the request because at least one line item is invalid.")
