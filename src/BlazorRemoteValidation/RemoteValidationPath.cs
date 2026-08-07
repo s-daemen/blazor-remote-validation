@@ -130,6 +130,60 @@ internal static class RemoteValidationPath
         return true;
     }
 
+    public static bool TryMatchPrefix(
+        IReadOnlyList<RemoteValidationPathSegment> prefixTemplate,
+        IReadOnlyList<RemoteValidationPathSegment> candidate,
+        out IReadOnlyList<int> capturedIndices,
+        out IReadOnlyList<RemoteValidationPathSegment> remainder)
+    {
+        var captures = new List<int>();
+        capturedIndices = captures;
+
+        if (prefixTemplate.Count > candidate.Count)
+        {
+            remainder = candidate;
+            return false;
+        }
+
+        for (var i = 0; i < prefixTemplate.Count; i++)
+        {
+            var templateSegment = prefixTemplate[i];
+            var candidateSegment = candidate[i];
+
+            if (templateSegment.Kind != candidateSegment.Kind)
+            {
+                remainder = candidate;
+                return false;
+            }
+
+            if (templateSegment.Kind == RemoteValidationPathSegmentKind.Property)
+            {
+                if (!string.Equals(templateSegment.Name, candidateSegment.Name, StringComparison.Ordinal))
+                {
+                    remainder = candidate;
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (templateSegment.IsWildcardIndex)
+            {
+                captures.Add(candidateSegment.Index!.Value);
+                continue;
+            }
+
+            if (templateSegment.Index != candidateSegment.Index)
+            {
+                remainder = candidate;
+                return false;
+            }
+        }
+
+        remainder = candidate.Skip(prefixTemplate.Count).ToArray();
+        return true;
+    }
+
     public static string Format(
         IReadOnlyList<RemoteValidationPathSegment> pathSegments,
         IReadOnlyList<int> capturedIndices)

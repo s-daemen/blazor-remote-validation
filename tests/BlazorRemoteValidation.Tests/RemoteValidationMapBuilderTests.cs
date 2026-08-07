@@ -70,6 +70,29 @@ public sealed class RemoteValidationMapBuilderTests
         Assert.Null(mapper.Map("Unmapped"));
     }
 
+    [Fact]
+    public void Maps_polymorphic_contact_paths_to_their_matching_sub_type_mappers()
+    {
+        var mapper = RemoteValidationMapBuilder
+            .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
+            .MapPolymorphic(request => request.Contact, form => form.Contact, poly =>
+            {
+                poly.Map<Organisation, OrganisationVm>()
+                    .Map(x => x.Name, x => x.Name)
+                    .Map(x => x.VatNumber, x => x.VatNumber);
+
+                poly.Map<Person, PersonVm>()
+                    .Map(x => x.FirstName, x => x.FirstName)
+                    .Map(x => x.LastName, x => x.LastName);
+            })
+            .Build();
+
+        Assert.Equal("Contact.Name", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Name"));
+        Assert.Equal("Contact.VatNumber", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.VatNumber"));
+        Assert.Equal("Contact.FirstName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.FirstName"));
+        Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.LastName"));
+    }
+
     private sealed class DiscountedCheckoutRequest : CheckoutRequest
     {
         public string DiscountCode { get; set; } = string.Empty;
@@ -115,5 +138,39 @@ public sealed class RemoteValidationMapBuilderTests
     {
         public string ProductCode { get; set; } = string.Empty;
         public int Quantity { get; set; }
+    }
+
+    private sealed class PolymorphicCheckoutRequest
+    {
+        public object Contact { get; set; } = new();
+    }
+
+    private sealed class PolymorphicCheckoutForm
+    {
+        public object Contact { get; set; } = new();
+    }
+
+    private sealed class Organisation
+    {
+        public string Name { get; set; } = string.Empty;
+        public string VatNumber { get; set; } = string.Empty;
+    }
+
+    private sealed class Person
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+    }
+
+    private sealed class OrganisationVm
+    {
+        public string Name { get; set; } = string.Empty;
+        public string VatNumber { get; set; } = string.Empty;
+    }
+
+    private sealed class PersonVm
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
     }
 }
