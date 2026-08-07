@@ -36,7 +36,7 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
         return Map(RemoteValidationPath.Parse(remotePropertyPath), RemoteValidationPath.Parse(fieldPath));
     }
 
-    public RemoteValidationMapBuilder<TDerived, TDestination> ForDerived<TDerived>() where TDerived : TSource
+    public RemoteValidationMapBuilder<TDerived, TDestination> For<TDerived>() where TDerived : TSource
         => new(_mappings);
 
     public IRemoteValidationMapper Build() => new RemoteValidationMapper(_mappings);

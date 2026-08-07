@@ -42,12 +42,12 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void ForDerived_maps_base_and_derived_properties_with_shared_mapper()
+    public void For_maps_base_and_derived_properties_with_shared_mapper()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
             .Map(request => request.Customer.Name, form => form.DisplayName)
-            .ForDerived<DiscountedCheckoutRequest>()
+            .For<DiscountedCheckoutRequest>()
             .Map(request => request.DiscountCode, form => form.PromoCode)
             .Build();
 
@@ -56,12 +56,12 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void ForDerived_allows_chaining_back_and_forth_between_types()
+    public void For_allows_chaining_back_and_forth_between_types()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
             .Map(request => request.ShippingAddress.Street, form => form.Address.Street)
-            .ForDerived<DiscountedCheckoutRequest>()
+            .For<DiscountedCheckoutRequest>()
             .Map(request => request.DiscountCode, form => form.PromoCode)
             .Build();
 
