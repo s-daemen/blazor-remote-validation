@@ -1,0 +1,258 @@
+﻿@page "/"
+
+<PageTitle>Remote validation sample</PageTitle>
+
+<h1>Remote validation sample</h1>
+
+<p class="mb-4">
+    This sample maps remote validation failures from an application request model back onto a Blazor form view model.
+</p>
+
+<EditForm EditContext="_editContext" OnValidSubmit="SubmitAsync">
+    <DataAnnotationsValidator />
+    <RemoteValidator @ref="_remoteValidator" Mapper="_mapper" />
+
+    <ValidationSummary class="text-danger mb-3" />
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Form view model</h2>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="customer-name">Display name</label>
+                        <InputText id="customer-name" class="form-control" @bind-Value="_form.DisplayName" />
+                        <ValidationMessage For="() => _form.DisplayName" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="street">Street</label>
+                        <InputText id="street" class="form-control" @bind-Value="_form.Address.Street" />
+                        <ValidationMessage For="() => _form.Address.Street" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="city">City</label>
+                        <InputText id="city" class="form-control" @bind-Value="_form.Address.City" />
+                        <ValidationMessage For="() => _form.Address.City" class="text-danger" />
+                    </div>
+
+                    @for (var i = 0; i < _form.Lines.Count; i++)
+                    {
+                        var index = i;
+                        <fieldset class="border rounded p-3 mb-3">
+                            <legend class="float-none w-auto px-2 fs-6 mb-0">Line @(@index + 1)</legend>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="@($"sku-{index}")">Product code</label>
+                                <InputText id="@($"sku-{index}")" class="form-control" @bind-Value="_form.Lines[index].ProductCode" />
+                                <ValidationMessage For="() => _form.Lines[index].ProductCode" class="text-danger" />
+                            </div>
+
+                            <div class="mb-0">
+                                <label class="form-label" for="@($"quantity-{index}")">Quantity</label>
+                                <InputNumber id="@($"quantity-{index}")" class="form-control" @bind-Value="_form.Lines[index].Quantity" />
+                                <ValidationMessage For="() => _form.Lines[index].Quantity" class="text-danger" />
+                            </div>
+                        </fieldset>
+                    }
+
+                    <button type="submit" class="btn btn-primary">Simulate remote validation</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="h5">Mapped application request</h2>
+                    <pre class="mb-0">@_lastRequestJson</pre>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Remote path translation</h2>
+
+                    @if (_translatedFailures.Count == 0)
+                    {
+                        <p class="mb-0 text-muted">Submit the form to see remote property paths translated to UI fields.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Remote path</th>
+                                        <th>UI field</th>
+                                        <th>Message</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var failure in _translatedFailures)
+                                    {
+                                        <tr>
+                                            <td><code>@(failure.RemotePath ?? "(summary)")</code></td>
+                                            <td><code>@(failure.FieldPath ?? "(summary)")</code></td>
+                                            <td>@failure.Message</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    private readonly RemoteValidationFormModel _form = new()
+    {
+        DisplayName = "Ada Lovelace",
+        Address = new RemoteValidationAddressFormModel
+        {
+            Street = "Main Street",
+            City = "London"
+        },
+        Lines =
+        [
+            new RemoteValidationLineFormModel { ProductCode = "ABC-001", Quantity = 1 },
+            new RemoteValidationLineFormModel { ProductCode = "XYZ-999", Quantity = 7 }
+        ]
+    };
+
+    private readonly IRemoteValidationMapper _mapper = RemoteValidationMapBuilder
+        .For<CheckoutRequest, RemoteValidationFormModel>()
+        .Map(request => request.Customer.Name, form => form.DisplayName)
+        .Map(request => request.ShippingAddress.Street, form => form.Address.Street)
+        .Map(request => request.ShippingAddress.City, form => form.Address.City)
+        .Map(request => request.LineItems[0].Sku, form => form.Lines[0].ProductCode)
+        .Map(request => request.LineItems[0].Quantity, form => form.Lines[0].Quantity)
+        .Build();
+
+    private readonly List<TranslatedFailure> _translatedFailures = [];
+    private EditContext _editContext = default!;
+    private RemoteValidator? _remoteValidator;
+    private string _lastRequestJson = "Submit the form to inspect the request payload.";
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_form);
+    }
+
+    private Task SubmitAsync()
+    {
+        var request = MapToRequest(_form);
+        var failures = SimulateRemoteValidation(request);
+
+        _remoteValidator?.DisplayErrors(failures);
+
+        _lastRequestJson = System.Text.Json.JsonSerializer.Serialize(
+            request,
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+
+        _translatedFailures.Clear();
+        foreach (var failure in failures)
+        {
+            _translatedFailures.Add(new TranslatedFailure(
+                failure.PropertyPath,
+                string.IsNullOrWhiteSpace(failure.PropertyPath) ? null : _mapper.Map(failure.PropertyPath),
+                failure.ErrorMessage));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static CheckoutRequest MapToRequest(RemoteValidationFormModel form)
+        => new()
+        {
+            Customer = new CheckoutCustomer
+            {
+                Name = form.DisplayName
+            },
+            ShippingAddress = new CheckoutAddress
+            {
+                Street = form.Address.Street,
+                City = form.Address.City
+            },
+            LineItems = form.Lines
+                .Select(line => new CheckoutLineItem
+                {
+                    Sku = line.ProductCode,
+                    Quantity = line.Quantity
+                })
+                .ToList()
+        };
+
+    private static IReadOnlyList<RemoteValidationFailure> SimulateRemoteValidation(CheckoutRequest request)
+        =>
+        [
+            new("Customer.Name", "This customer name is already in use."),
+            new("ShippingAddress.Street", "Street must include a house number."),
+            new($"LineItems[{request.LineItems.Count - 1}].Sku", "This SKU is not available for remote ordering."),
+            new($"LineItems[{request.LineItems.Count - 1}].Quantity", "Quantity exceeds the available stock."),
+            new(null, "The remote service rejected the request because at least one line item is invalid.")
+        ];
+
+    private sealed record TranslatedFailure(string? RemotePath, string? FieldPath, string Message);
+
+    private sealed class RemoteValidationFormModel
+    {
+        [Required]
+        public string DisplayName { get; set; } = string.Empty;
+
+        public RemoteValidationAddressFormModel Address { get; set; } = new();
+
+        public List<RemoteValidationLineFormModel> Lines { get; set; } = [];
+    }
+
+    private sealed class RemoteValidationAddressFormModel
+    {
+        [Required]
+        public string Street { get; set; } = string.Empty;
+
+        [Required]
+        public string City { get; set; } = string.Empty;
+    }
+
+    private sealed class RemoteValidationLineFormModel
+    {
+        [Required]
+        public string ProductCode { get; set; } = string.Empty;
+
+        [Range(1, 100)]
+        public int Quantity { get; set; }
+    }
+
+    private sealed class CheckoutRequest
+    {
+        public CheckoutCustomer Customer { get; set; } = new();
+
+        public CheckoutAddress ShippingAddress { get; set; } = new();
+
+        public List<CheckoutLineItem> LineItems { get; set; } = [];
+    }
+
+    private sealed class CheckoutCustomer
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    private sealed class CheckoutAddress
+    {
+        public string Street { get; set; } = string.Empty;
+
+        public string City { get; set; } = string.Empty;
+    }
+
+    private sealed class CheckoutLineItem
+    {
+        public string Sku { get; set; } = string.Empty;
+
+        public int Quantity { get; set; }
+    }
+}
