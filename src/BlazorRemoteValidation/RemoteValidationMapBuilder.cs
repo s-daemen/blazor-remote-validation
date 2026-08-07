@@ -10,7 +10,11 @@ public static class RemoteValidationMapBuilder
 
 public sealed class RemoteValidationMapBuilder<TSource, TDestination>
 {
-    private readonly List<RemoteValidationMapping> _mappings = [];
+    private readonly List<RemoteValidationMapping> _mappings;
+
+    internal RemoteValidationMapBuilder() => _mappings = [];
+
+    internal RemoteValidationMapBuilder(List<RemoteValidationMapping> mappings) => _mappings = mappings;
 
     public RemoteValidationMapBuilder<TSource, TDestination> Map<TValue>(
         Expression<Func<TSource, TValue>> remoteProperty,
@@ -31,6 +35,9 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
 
         return Map(RemoteValidationPath.Parse(remotePropertyPath), RemoteValidationPath.Parse(fieldPath));
     }
+
+    public RemoteValidationMapBuilder<TDerived, TDestination> ForDerived<TDerived>() where TDerived : TSource
+        => new(_mappings);
 
     public IRemoteValidationMapper Build() => new RemoteValidationMapper(_mappings);
 
