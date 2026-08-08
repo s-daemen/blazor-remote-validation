@@ -42,7 +42,7 @@ public partial class RemoteValidator : ComponentBase, IDisposable
         _editContext.NotifyValidationStateChanged();
     }
 
-    public void DisplayErrors(IEnumerable<RemoteValidationFailure> failures)
+    public void DisplayErrors<TObject>(TObject request, IEnumerable<RemoteValidationFailure> failures)
     {
         ArgumentNullException.ThrowIfNull(failures);
 
@@ -55,7 +55,7 @@ public partial class RemoteValidator : ComponentBase, IDisposable
 
         foreach (var failure in failures)
         {
-            var fieldIdentifier = TryResolveField(failure.PropertyPath, out var resolvedField)
+            var fieldIdentifier = TryResolveField(request, failure.PropertyPath, out var resolvedField)
                 ? resolvedField
                 : new FieldIdentifier(_editContext.Model, string.Empty);
 
@@ -64,8 +64,12 @@ public partial class RemoteValidator : ComponentBase, IDisposable
 
         _editContext.NotifyValidationStateChanged();
     }
+    public void DisplayErrors(IEnumerable<RemoteValidationFailure> failures)
+    {
+        DisplayErrors<object>(null!, failures);
+    }
 
-    private bool TryResolveField(string? remotePath, out FieldIdentifier fieldIdentifier)
+    private bool TryResolveField<TObject>(TObject request, string? remotePath, out FieldIdentifier fieldIdentifier)
     {
         fieldIdentifier = default;
 
@@ -79,7 +83,7 @@ public partial class RemoteValidator : ComponentBase, IDisposable
             return false;
         }
 
-        var candidatePath = Mapper?.Map(remotePath) ?? remotePath;
+        var candidatePath = Mapper?.Map(request, remotePath) ?? remotePath;
         return RemoteValidationFieldIdentifierFactory.TryCreate(_editContext.Model, candidatePath, out fieldIdentifier);
     }
 

@@ -78,7 +78,7 @@ public sealed class RemoteValidationMapBuilderTests
             .MapPolymorphic(request => request.Contact, form => form.Contact, poly =>
             {
                 poly.Map<Organisation, OrganisationVm>()
-                    .Map(x => x.Name, x => x.Name)
+                    .Map(x => x.Name, x => x.OrganisationName)
                     .Map(x => x.VatNumber, x => x.VatNumber);
 
                 poly.Map<Person, PersonVm>()
@@ -87,7 +87,7 @@ public sealed class RemoteValidationMapBuilderTests
             })
             .Build();
 
-        Assert.Equal("Contact.Name", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Name"));
+        Assert.Equal("Contact.OrganisationName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Name"));
         Assert.Equal("Contact.VatNumber", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.VatNumber"));
         Assert.Equal("Contact.FirstName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.FirstName"));
         Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.LastName"));
@@ -142,33 +142,35 @@ public sealed class RemoteValidationMapBuilderTests
 
     private sealed class PolymorphicCheckoutRequest
     {
-        public object Contact { get; set; } = new();
+        public Contact Contact { get; set; }
     }
 
     private sealed class PolymorphicCheckoutForm
     {
-        public object Contact { get; set; } = new();
+        public ContactVm Contact { get; set; }
     }
 
-    private sealed class Organisation
+    private abstract class Contact;
+    private sealed class Organisation : Contact
     {
         public string Name { get; set; } = string.Empty;
         public string VatNumber { get; set; } = string.Empty;
     }
 
-    private sealed class Person
+    private sealed class Person : Contact
     {
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
     }
 
-    private sealed class OrganisationVm
+    private abstract class ContactVm;
+    private sealed class OrganisationVm : ContactVm
     {
-        public string Name { get; set; } = string.Empty;
+        public string OrganisationName { get; set; } = string.Empty;
         public string VatNumber { get; set; } = string.Empty;
     }
 
-    private sealed class PersonVm
+    private sealed class PersonVm : ContactVm
     {
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;

@@ -38,6 +38,44 @@
                         <ValidationMessage For="() => _form.Address.City" class="text-danger" />
                     </div>
 
+                    <div class="mb-3">
+                        <label class="form-label">Select Delivery Method</label>
+                        <InputSelect class="form-select" @bind-Value="_form.DeliveryMethodType">
+                            <option value="">Select a delivery method</option>
+                            <option value="Standard">Standard delivery</option>
+                            <option value="Express">Express delivery</option>
+                            <option value="Pickup">Pickup delivery</option>
+                        </InputSelect>
+                        <p>Selected: @_form.DeliveryMethodType</p>
+                        <ValidationMessage For="() => _form.DeliveryMethodType" class="text-danger" />
+                    </div>
+
+                    @if (_form.DeliveryMethod is StandardDeliveryFormModel standard)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="standard-days">Days</label>
+                            <InputNumber id="standard-days" class="form-control" @bind-Value="standard.Days" />
+                            <ValidationMessage For="() => standard.Days" class="text-danger" />
+                        </div>
+                    }
+                    else if (_form.DeliveryMethod is ExpressDeliveryFormModel express)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="express-hours">Hours</label>
+                            <InputNumber id="express-hours" class="form-control" @bind-Value="express.Hours" />
+                            <ValidationMessage For="() => express.Hours" class="text-danger" />
+                        </div>
+                    }
+                    else if (_form.DeliveryMethod is PickupDeliveryFormModel pickup)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="pickup-location">Location</label>
+                            <InputText id="pickup-location" class="form-control" @bind-Value="pickup.PickupLocation" />
+                            <ValidationMessage For="() => pickup.PickupLocation" class="text-danger" />
+                        </div>
+                    }
+
+
                     @for (var i = 0; i < _form.Lines.Count; i++)
                     {
                         var index = i;
@@ -46,13 +84,15 @@
 
                             <div class="mb-3">
                                 <label class="form-label" for="@($"sku-{index}")">Product code</label>
-                                <InputText id="@($"sku-{index}")" class="form-control" @bind-Value="_form.Lines[index].ProductCode" />
+                                <InputText id="@($"sku-{index}")" class="form-control"
+                                           @bind-Value="_form.Lines[index].ProductCode" />
                                 <ValidationMessage For="() => _form.Lines[index].ProductCode" class="text-danger" />
                             </div>
 
                             <div class="mb-0">
                                 <label class="form-label" for="@($"quantity-{index}")">Quantity</label>
-                                <InputNumber id="@($"quantity-{index}")" class="form-control" @bind-Value="_form.Lines[index].Quantity" />
+                                <InputNumber id="@($"quantity-{index}")" class="form-control"
+                                             @bind-Value="_form.Lines[index].Quantity" />
                                 <ValidationMessage For="() => _form.Lines[index].Quantity" class="text-danger" />
                             </div>
                         </fieldset>
@@ -127,11 +167,19 @@
 
     private readonly IRemoteValidationMapper _mapper = RemoteValidationMapBuilder
         .For<CheckoutRequest, RemoteValidationFormModel>()
-        .Map(request => request.Customer.Name, form => form.DisplayName)
+/*        .Map(request => request.Customer.Name, form => form.DisplayName)
         .Map(request => request.ShippingAddress.Street, form => form.Address.Street)
         .Map(request => request.ShippingAddress.City, form => form.Address.City)
         .Map(request => request.LineItems[0].Sku, form => form.Lines[0].ProductCode)
-        .Map(request => request.LineItems[0].Quantity, form => form.Lines[0].Quantity)
+        .Map(request => request.LineItems[0].Quantity, form => form.Lines[0].Quantity)*/
+        .MapPolymorphic(request => request.DeliveryMethod, form => form.DeliveryMethod, configure => {
+            configure.Map<StandardDelivery, StandardDeliveryFormModel>()
+                .Map(request => request.Days, form => form.Days);
+            configure.Map<ExpressDelivery, ExpressDeliveryFormModel>()
+                .Map(request => request.Hours, form => form.Hours);
+            configure.Map<PickupDelivery, PickupDeliveryFormModel>()
+                .Map(request => request.Location, form => form.PickupLocation);
+        })
         .Build();
 
     private readonly List<TranslatedFailure> _translatedFailures = [];
@@ -149,7 +197,7 @@
         var request = MapToRequest(_form);
         var failures = SimulateRemoteValidation(request);
 
-        _remoteValidator?.DisplayErrors(failures);
+        _remoteValidator?.DisplayErrors(request, failures);
 
         _lastRequestJson = System.Text.Json.JsonSerializer.Serialize(
             request,
@@ -185,18 +233,28 @@
                     Sku = line.ProductCode,
                     Quantity = line.Quantity
                 })
-                .ToList()
+                .ToList(),
+            DeliveryMethod = form.DeliveryMethod switch
+            {
+                StandardDeliveryFormModel standard => new StandardDelivery { Days = standard.Days },
+                ExpressDeliveryFormModel express => new ExpressDelivery { Hours = express.Hours },
+                PickupDeliveryFormModel pickup => new PickupDelivery { Location = pickup.PickupLocation },
+                _ => null
+            }
         };
 
     private static IReadOnlyList<RemoteValidationFailure> SimulateRemoteValidation(CheckoutRequest request)
         =>
         [
-            new("Customer.Name", "This customer name is already in use."),
+          /*  new("Customer.Name", "This customer name is already in use."),
             new("ShippingAddress.Street", "Street must include a house number."),
             new("ShippingAddress.City", "City is outside the remote delivery area."),
             new($"LineItems[{request.LineItems.Count - 1}].Sku", "This SKU is not available for remote ordering."),
             new($"LineItems[{request.LineItems.Count - 1}].Quantity", "Quantity exceeds the available stock."),
-            new(null, "The remote service rejected the request because at least one line item is invalid.")
+            new(null, "The remote service rejected the request because at least one line item is invalid."),
+            new("DeliveryMethod.Days", "Standard delivery must be between 1 and 30 days."),
+            new("DeliveryMethod.Hours", "Express delivery must be between 1 and 24 hours."),*/
+            new("DeliveryMethod.Location", "Pickup location is not available for this order.")
         ];
 
     private sealed record TranslatedFailure(string? RemotePath, string? FieldPath, string Message);
@@ -206,9 +264,51 @@
         [Required]
         public string DisplayName { get; set; } = string.Empty;
 
+        public DeliveryMethodFormModel? DeliveryMethod { get; set; }
+
         public RemoteValidationAddressFormModel Address { get; set; } = new();
+        public string? DeliveryMethodType
+        {
+            get => DeliveryMethod switch
+            {
+                StandardDeliveryFormModel => "Standard",
+                ExpressDeliveryFormModel => "Express",
+                PickupDeliveryFormModel => "Pickup",
+                _ => null
+            };
+            set
+            {
+                DeliveryMethod = value switch
+                {
+                    "Standard" => new StandardDeliveryFormModel(),
+                    "Express" => new ExpressDeliveryFormModel(),
+                    "Pickup" => new PickupDeliveryFormModel(),
+                    _ => null
+                };
+            }
+        }
 
         public List<RemoteValidationLineFormModel> Lines { get; set; } = [];
+    }
+
+    private abstract class DeliveryMethodFormModel;
+
+    private sealed class StandardDeliveryFormModel : DeliveryMethodFormModel
+    {
+        [Range(1, 30)]
+        public int Days { get; set; }
+    }
+
+    private sealed class ExpressDeliveryFormModel : DeliveryMethodFormModel
+    {
+        [Range(1, 24)]
+        public int Hours { get; set; }
+    }
+
+    private sealed class PickupDeliveryFormModel : DeliveryMethodFormModel
+    {
+        [Required]
+        public string PickupLocation { get; set; } = string.Empty;
     }
 
     private sealed class RemoteValidationAddressFormModel
@@ -235,6 +335,8 @@
 
         public CheckoutAddress ShippingAddress { get; set; } = new();
 
+        public DeliveryMethod? DeliveryMethod { get; set; }
+
         public List<CheckoutLineItem> LineItems { get; set; } = [];
     }
 
@@ -255,5 +357,22 @@
         public string Sku { get; set; } = string.Empty;
 
         public int Quantity { get; set; }
+    }
+
+    private abstract class DeliveryMethod;
+
+    private sealed class StandardDelivery : DeliveryMethod
+    {
+        public int Days { get; set; }
+    }
+
+    private sealed class ExpressDelivery : DeliveryMethod
+    {
+        public int Hours { get; set; }
+    }
+
+    private sealed class PickupDelivery : DeliveryMethod
+    {
+        public string Location { get; set; } = string.Empty;
     }
 }
