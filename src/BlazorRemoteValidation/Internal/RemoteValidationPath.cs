@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 
-namespace BlazorRemoteValidation;
+namespace BlazorRemoteValidation.Internal;
 
 internal static class RemoteValidationPath
 {

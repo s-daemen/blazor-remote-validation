@@ -2,7 +2,7 @@ using System.Collections;
 using System.Reflection;
 using Microsoft.AspNetCore.Components.Forms;
 
-namespace BlazorRemoteValidation;
+namespace BlazorRemoteValidation.Internal;
 
 internal static class RemoteValidationFieldIdentifierFactory
 {

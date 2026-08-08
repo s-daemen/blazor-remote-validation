@@ -1,0 +1,26 @@
+using System.Linq.Expressions;
+using BlazorRemoteValidation.Internal;
+
+namespace BlazorRemoteValidation;
+
+public sealed class RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination>
+{
+    private readonly List<RemoteValidationMapping> _mappings = [];
+
+    public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TValue>(
+        Expression<Func<TConcreteSource, TValue>> remoteProperty,
+        Expression<Func<TConcreteDestination, TValue>> field)
+    {
+        ArgumentNullException.ThrowIfNull(remoteProperty);
+        ArgumentNullException.ThrowIfNull(field);
+
+        _mappings.Add(new RemoteValidationMapping(
+            RemoteValidationPath.FromExpression(remoteProperty, useWildcardIndices: true),
+            RemoteValidationPath.FromExpression(field, useWildcardIndices: true)));
+
+        return this;
+    }
+
+    internal RemotePolymorphicCase Build()
+        => new(typeof(TConcreteSource), _mappings.ToArray());
+}

@@ -1,9 +1,10 @@
+using BlazorRemoteValidation.Internal;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace BlazorRemoteValidation;
 
-public partial class RemoteValidator : ComponentBase, IDisposable
+public class RemoteValidator : ComponentBase, IDisposable
 {
     private EditContext? _editContext;
     private ValidationMessageStore? _messageStore;
