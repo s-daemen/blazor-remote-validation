@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using BlazorRemoteValidation.Internal;
 
 namespace BlazorRemoteValidation;
 
@@ -10,7 +11,11 @@ public static class RemoteValidationMapBuilder
 
 public sealed class RemoteValidationMapBuilder<TSource, TDestination>
 {
-    private readonly List<RemoteValidationMapping> _mappings = [];
+    private readonly List<IRemoteValidationMappingRule> _mappings;
+
+    internal RemoteValidationMapBuilder() => _mappings = [];
+
+    internal RemoteValidationMapBuilder(List<IRemoteValidationMappingRule> mappings) => _mappings = mappings;
 
     public RemoteValidationMapBuilder<TSource, TDestination> Map<TValue>(
         Expression<Func<TSource, TValue>> remoteProperty,
@@ -32,46 +37,35 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
         return Map(RemoteValidationPath.Parse(remotePropertyPath), RemoteValidationPath.Parse(fieldPath));
     }
 
+    public RemoteValidationMapBuilder<TSource, TDestination> MapPolymorphic<TSourceProperty, TDestinationProperty>(
+        Expression<Func<TSource, TSourceProperty>> remoteProperty,
+        Expression<Func<TDestination, TDestinationProperty>> field,
+        Action<RemotePolymorphicMapBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty>> configure)
+    {
+        ArgumentNullException.ThrowIfNull(remoteProperty);
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(configure);
+
+        var builder = new RemotePolymorphicMapBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty>(
+            RemoteValidationPath.FromExpression(remoteProperty, useWildcardIndices: true),
+            RemoteValidationPath.FromExpression(field, useWildcardIndices: true),
+            remoteProperty.Compile());
+
+        configure(builder);
+        _mappings.Add(builder.Build());
+        return this;
+    }
+
+    public RemoteValidationMapBuilder<TDerived, TDestination> For<TDerived>() where TDerived : TSource
+        => new(_mappings);
+
     public IRemoteValidationMapper Build() => new RemoteValidationMapper(_mappings);
 
     private RemoteValidationMapBuilder<TSource, TDestination> Map(
         IReadOnlyList<RemoteValidationPathSegment> sourceSegments,
         IReadOnlyList<RemoteValidationPathSegment> destinationSegments)
     {
-        _mappings.Add(new RemoteValidationMapping(sourceSegments, destinationSegments));
+        _mappings.Add(new RemoteValidationMappingRule(sourceSegments, destinationSegments));
         return this;
     }
 }
-
-internal sealed class RemoteValidationMapper(IEnumerable<RemoteValidationMapping> mappings) : IRemoteValidationMapper
-{
-    private readonly IReadOnlyList<RemoteValidationMapping> _mappings = mappings.ToArray();
-
-    public string? Map(string remotePropertyPath)
-        => TryMap(remotePropertyPath, out var fieldPath) ? fieldPath : null;
-
-    public bool TryMap(string remotePropertyPath, out string? fieldPath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(remotePropertyPath);
-
-        var propertyPath = RemoteValidationPath.Parse(remotePropertyPath);
-
-        foreach (var mapping in _mappings)
-        {
-            if (!RemoteValidationPath.TryMatch(mapping.SourceSegments, propertyPath, out var capturedIndices))
-            {
-                continue;
-            }
-
-            fieldPath = RemoteValidationPath.Format(mapping.DestinationSegments, capturedIndices);
-            return true;
-        }
-
-        fieldPath = null;
-        return false;
-    }
-}
-
-internal sealed record RemoteValidationMapping(
-    IReadOnlyList<RemoteValidationPathSegment> SourceSegments,
-    IReadOnlyList<RemoteValidationPathSegment> DestinationSegments);
