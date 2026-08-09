@@ -43,7 +43,9 @@ public class RemoteValidator : ComponentBase, IDisposable
         _editContext.NotifyValidationStateChanged();
     }
 
-    public void DisplayErrors<TObject>(TObject request, IEnumerable<RemoteValidationFailure> failures)
+    public void DisplayErrors(IEnumerable<RemoteValidationFailure> failures) => DisplayErrors(default, failures);
+
+    public void DisplayErrors(object? request, IEnumerable<RemoteValidationFailure> failures)
     {
         ArgumentNullException.ThrowIfNull(failures);
 
@@ -65,12 +67,8 @@ public class RemoteValidator : ComponentBase, IDisposable
 
         _editContext.NotifyValidationStateChanged();
     }
-    public void DisplayErrors(IEnumerable<RemoteValidationFailure> failures)
-    {
-        DisplayErrors<object>(null!, failures);
-    }
 
-    private bool TryResolveField<TObject>(TObject request, string? remotePath, out FieldIdentifier fieldIdentifier)
+    private bool TryResolveField(object? request, string? remotePath, out FieldIdentifier fieldIdentifier)
     {
         fieldIdentifier = default;
 

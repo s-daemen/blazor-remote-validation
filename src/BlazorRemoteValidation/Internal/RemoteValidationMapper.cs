@@ -2,7 +2,7 @@ using BlazorRemoteValidation.Internal;
 
 namespace BlazorRemoteValidation;
 
-internal sealed class RemoteValidationMapper(IEnumerable<IRemoteValidationMappingRule> mappings) : IRemoteValidationMapper
+internal sealed class RemoteValidationMapper<TSource, TDestination>(IEnumerable<IRemoteValidationMappingRule> mappings) : IRemoteValidationMapper<TSource, TDestination>
 {
     private readonly IReadOnlyList<IRemoteValidationMappingRule> _mappings = mappings.ToArray();
 
@@ -10,7 +10,7 @@ internal sealed class RemoteValidationMapper(IEnumerable<IRemoteValidationMappin
         => TryMap(remotePropertyPath, out var fieldPath) ? fieldPath : null;
 
     public bool TryMap(string remotePropertyPath, out string? fieldPath)
-        => TryMap(null, remotePropertyPath, out fieldPath);
+        => TryMap(default(TSource), remotePropertyPath, out fieldPath);
 
     public string? Map(object? sourceInstance, string remotePropertyPath)
         => TryMap(sourceInstance, remotePropertyPath, out var fieldPath) ? fieldPath : null;
