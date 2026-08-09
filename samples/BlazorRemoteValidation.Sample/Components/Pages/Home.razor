@@ -212,7 +212,7 @@
         {
             _translatedFailures.Add(new TranslatedFailure(
                 failure.PropertyPath,
-                string.IsNullOrWhiteSpace(failure.PropertyPath) ? null : _mapper.Map(failure.PropertyPath),
+                string.IsNullOrWhiteSpace(failure.PropertyPath) ? null : _mapper.Map(request, failure.PropertyPath),
                 failure.ErrorMessage));
         }
 
