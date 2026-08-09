@@ -93,6 +93,61 @@ public sealed class RemoteValidationMapBuilderTests
         Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.LastName"));
     }
 
+    [Fact]
+    public void Returns_false_when_the_remote_property_prefix_does_not_match()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Other.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void Returns_false_when_the_source_instance_is_not_of_the_expected_type()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new object(), "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void Returns_false_when_the_polymorphic_property_value_is_null()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest(), "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void Returns_false_when_no_polymorphic_case_matches_the_runtime_type()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void Returns_false_when_no_mapping_in_the_matching_case_matches_the_remainder()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Postcode", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    private static IRemoteValidationMapper<PolymorphicCheckoutRequest, PolymorphicCheckoutForm> CreatePolymorphicMapper()
+        => RemoteValidationMapBuilder
+            .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
+            .MapPolymorphic(request => request.Contact, form => form.Contact, poly =>
+            {
+                poly.Map<Organisation, OrganisationVm>()
+                    .Map(x => x.Name, x => x.OrganisationName);
+            })
+            .Build();
+
     private sealed class DiscountedCheckoutRequest : CheckoutRequest
     {
         public string DiscountCode { get; set; } = string.Empty;
