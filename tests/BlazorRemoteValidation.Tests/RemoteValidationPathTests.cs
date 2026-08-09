@@ -9,7 +9,7 @@ public sealed class RemoteValidationPathTests
     [InlineData("Customer.Name", new[] { "Customer", "Name" })]
     [InlineData("LineItems[3].Sku", new[] { "LineItems", "[3]", "Sku" })]
     [InlineData("LineItems[*].Quantity", new[] { "LineItems", "[*]", "Quantity" })]
-    public void Parse_recognizes_properties_indices_and_wildcards(string path, string[] expectedSegments)
+    public void Parse_WhenPathContainsPropertiesIndicesAndWildcards_ReturnsExpectedSegments(string path, string[] expectedSegments)
     {
         var segments = RemoteValidationPath.Parse(path);
 
@@ -27,13 +27,13 @@ public sealed class RemoteValidationPathTests
     [InlineData("LineItems[]")]
     [InlineData("LineItems[abc].Sku")]
     [InlineData("LineItems[*")]
-    public void Parse_rejects_malformed_paths(string path)
+    public void Parse_WhenPathIsMalformed_ThrowsFormatException(string path)
     {
         Assert.Throws<FormatException>(() => RemoteValidationPath.Parse(path));
     }
 
     [Fact]
-    public void TryMatch_and_format_preserve_captured_indices_in_order()
+    public void TryMatchAndFormat_WhenCapturingIndices_PreservesOrderAndFormatsPath()
     {
         var template = RemoteValidationPath.Parse("Orders[*].Lines[*].Quantity");
         var candidate = RemoteValidationPath.Parse("Orders[2].Lines[5].Quantity");
@@ -44,7 +44,7 @@ public sealed class RemoteValidationPathTests
     }
 
     [Fact]
-    public void TryMatchPrefix_returns_remainder_for_nested_paths()
+    public void TryMatchPrefix_WhenTemplateMatchesNestedPath_ReturnsCapturedIndicesAndRemainder()
     {
         var prefixTemplate = RemoteValidationPath.Parse("LineItems[*]");
         var candidate = RemoteValidationPath.Parse("LineItems[7].Sku");
@@ -56,7 +56,7 @@ public sealed class RemoteValidationPathTests
     }
 
     [Fact]
-    public void FromExpression_supports_list_and_array_indexers()
+    public void FromExpression_WhenUsingListAndArrayIndexers_ReturnsExpectedSegments()
     {
         var listSegments = RemoteValidationPath.FromExpression<ExpressionModel, string>(model => model.Orders[1].Sku, useWildcardIndices: false);
         var arraySegments = RemoteValidationPath.FromExpression<ExpressionModel, string>(model => model.ArrayItems[2].Sku, useWildcardIndices: false);
@@ -66,7 +66,7 @@ public sealed class RemoteValidationPathTests
     }
 
     [Fact]
-    public void FromExpression_throws_for_unsupported_expression_shapes()
+    public void FromExpression_WhenExpressionShapeIsUnsupported_ThrowsNotSupportedException()
     {
         Assert.Throws<NotSupportedException>(() => RemoteValidationPath.FromExpression<ExpressionModel, string>(model => model.ToString()!, useWildcardIndices: false));
     }

@@ -11,38 +11,38 @@ public sealed class RemoteValidationMapBuilderTests
         .Build();
 
     [Fact]
-    public void Maps_regular_and_nested_properties()
+    public void Map_WhenPropertiesAreRegularAndNested_ReturnsMappedFieldPaths()
     {
         Assert.Equal("DisplayName", _mapper.Map("Customer.Name"));
         Assert.Equal("Address.Street", _mapper.Map("ShippingAddress.Street"));
     }
 
     [Fact]
-    public void Maps_collection_indices_from_expression_templates()
+    public void Map_WhenUsingExpressionTemplatesForCollectionIndices_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[3].ProductCode", _mapper.Map("LineItems[3].Sku"));
     }
 
     [Fact]
-    public void Maps_collection_quantity_indices_from_expression_templates()
+    public void Map_WhenUsingExpressionTemplatesForCollectionQuantityIndices_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[5].Quantity", _mapper.Map("LineItems[5].Quantity"));
     }
 
     [Fact]
-    public void Maps_collection_indices_from_raw_wildcard_templates_after_normalizing_path_tokens()
+    public void Map_WhenUsingRawWildcardTemplatesAfterNormalizingPathTokens_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[7].Quantity", _mapper.Map("LineItems.[7].Quantity"));
     }
 
     [Fact]
-    public void Returns_null_for_unmapped_paths()
+    public void Map_WhenPathIsUnmapped_ReturnsNull()
     {
         Assert.Null(_mapper.Map("ShippingAddress.Postcode"));
     }
 
     [Fact]
-    public void For_maps_base_and_derived_properties_with_shared_mapper()
+    public void For_WhenMappingBaseAndDerivedPropertiesWithSharedMapper_MapsBothPaths()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
@@ -56,7 +56,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void For_allows_chaining_back_and_forth_between_types()
+    public void For_WhenChainingBackAndForthBetweenTypes_MapsCurrentTypeAndReturnsNullForUnmappedPath()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
@@ -71,7 +71,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Maps_polymorphic_contact_paths_to_their_matching_sub_type_mappers()
+    public void Map_WhenUsingPolymorphicContactPaths_ReturnsExpectedFieldPaths()
     {
         var mapper = RemoteValidationMapBuilder
             .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
@@ -94,7 +94,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Returns_false_when_the_remote_property_prefix_does_not_match()
+    public void TryMap_WhenRemotePropertyPrefixDoesNotMatch_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
@@ -103,7 +103,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Returns_false_when_the_source_instance_is_not_of_the_expected_type()
+    public void TryMap_WhenSourceInstanceIsNotExpectedType_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
@@ -112,7 +112,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Returns_false_when_the_polymorphic_property_value_is_null()
+    public void TryMap_WhenPolymorphicPropertyValueIsNull_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
@@ -121,7 +121,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Returns_false_when_no_polymorphic_case_matches_the_runtime_type()
+    public void TryMap_WhenNoPolymorphicCaseMatchesRuntimeType_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
@@ -130,7 +130,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Returns_false_when_no_mapping_in_the_matching_case_matches_the_remainder()
+    public void TryMap_WhenNoMappingInMatchingCaseMatchesRemainder_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 

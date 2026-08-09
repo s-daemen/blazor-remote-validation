@@ -5,7 +5,7 @@ namespace BlazorRemoteValidation.Tests;
 public sealed class RemoteValidationServiceCollectionExtensionsTests
 {
     [Fact]
-    public void AddRemoteValidationMapper_registers_typed_runtime_mapper_from_profile()
+    public void AddRemoteValidationMapper_WhenProfileIsRegistered_RegistersTypedRuntimeMapper()
     {
         var services = new ServiceCollection();
 
@@ -19,7 +19,7 @@ public sealed class RemoteValidationServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddRemoteValidationMappersFromAssemblyContaining_registers_all_profiles_in_assembly()
+    public void AddRemoteValidationMappersFromAssemblyContaining_WhenProfilesExist_RegistersAllProfiles()
     {
         var services = new ServiceCollection();
 
