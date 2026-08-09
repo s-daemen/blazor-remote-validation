@@ -1,10 +1,15 @@
 using BlazorRemoteValidation.Sample.Components;
+using BlazorRemoteValidation.Sample.Dtos;
+using BlazorRemoteValidation.Sample.Models;
+using BlazorRemoteValidation.Sample.RemoteValidationMappingProfiles;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddRemoteValidationMapper<CheckoutRequestMappingProfile, CheckoutRequest, RemoteValidationFormModel>();
 
 var app = builder.Build();
 
@@ -17,7 +22,6 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-
 app.UseAntiforgery();
 
 app.MapStaticAssets();

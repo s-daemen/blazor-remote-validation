@@ -59,7 +59,7 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
     public RemoteValidationMapBuilder<TDerived, TDestination> For<TDerived>() where TDerived : TSource
         => new(_mappings);
 
-    public IRemoteValidationMapper Build() => new RemoteValidationMapper(_mappings);
+    public IRemoteValidationMapper<TSource, TDestination> Build() => new RemoteValidationMapper<TSource, TDestination>(_mappings);
 
     private RemoteValidationMapBuilder<TSource, TDestination> Map(
         IReadOnlyList<RemoteValidationPathSegment> sourceSegments,

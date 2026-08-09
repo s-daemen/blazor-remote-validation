@@ -2,7 +2,7 @@ namespace BlazorRemoteValidation.Tests;
 
 public sealed class RemoteValidationMapBuilderTests
 {
-    private readonly IRemoteValidationMapper _mapper = RemoteValidationMapBuilder
+    private readonly IRemoteValidationMapper<CheckoutRequest, CheckoutFormModel> _mapper = RemoteValidationMapBuilder
         .For<CheckoutRequest, CheckoutFormModel>()
         .Map(request => request.Customer.Name, form => form.DisplayName)
         .Map(request => request.ShippingAddress.Street, form => form.Address.Street)
@@ -142,12 +142,12 @@ public sealed class RemoteValidationMapBuilderTests
 
     private sealed class PolymorphicCheckoutRequest
     {
-        public Contact Contact { get; set; }
+        public Contact? Contact { get; set; }
     }
 
     private sealed class PolymorphicCheckoutForm
     {
-        public ContactVm Contact { get; set; }
+        public ContactVm? Contact { get; set; }
     }
 
     private abstract class Contact;

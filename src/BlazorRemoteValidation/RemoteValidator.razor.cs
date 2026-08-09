@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Forms;
 
 namespace BlazorRemoteValidation;
 
-public class RemoteValidator : ComponentBase, IDisposable
+public class RemoteValidationErrors : ComponentBase, IDisposable
 {
     private EditContext? _editContext;
     private ValidationMessageStore? _messageStore;
@@ -13,7 +13,7 @@ public class RemoteValidator : ComponentBase, IDisposable
     private EditContext? CurrentEditContext { get; set; }
 
     [Parameter]
-    public IRemoteValidationMapper? Mapper { get; set; }
+    public IRemoteValidationMapper? PathMapper { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -32,7 +32,7 @@ public class RemoteValidator : ComponentBase, IDisposable
         _editContext.OnFieldChanged += HandleFieldChanged;
     }
 
-    public void ClearErrors()
+    public void Clear()
     {
         if (_messageStore is null || _editContext is null)
         {
@@ -43,13 +43,15 @@ public class RemoteValidator : ComponentBase, IDisposable
         _editContext.NotifyValidationStateChanged();
     }
 
-    public void DisplayErrors<TObject>(TObject request, IEnumerable<RemoteValidationFailure> failures)
+    public void ApplyFailures(IEnumerable<RemoteValidationFailure> failures) => ApplyFailures(default, failures);
+
+    public void ApplyFailures(object? request, IEnumerable<RemoteValidationFailure> failures)
     {
         ArgumentNullException.ThrowIfNull(failures);
 
         if (_messageStore is null || _editContext is null)
         {
-            throw new InvalidOperationException($"{nameof(RemoteValidator)} requires a cascading {nameof(EditContext)}.");
+            throw new InvalidOperationException($"{nameof(RemoteValidationErrors)} requires a cascading {nameof(EditContext)}.");
         }
 
         _messageStore.Clear();
@@ -65,12 +67,8 @@ public class RemoteValidator : ComponentBase, IDisposable
 
         _editContext.NotifyValidationStateChanged();
     }
-    public void DisplayErrors(IEnumerable<RemoteValidationFailure> failures)
-    {
-        DisplayErrors<object>(null!, failures);
-    }
 
-    private bool TryResolveField<TObject>(TObject request, string? remotePath, out FieldIdentifier fieldIdentifier)
+    private bool TryResolveField(object? request, string? remotePath, out FieldIdentifier fieldIdentifier)
     {
         fieldIdentifier = default;
 
@@ -84,7 +82,7 @@ public class RemoteValidator : ComponentBase, IDisposable
             return false;
         }
 
-        var candidatePath = Mapper?.Map(request, remotePath) ?? remotePath;
+        var candidatePath = PathMapper?.Map(request, remotePath) ?? remotePath;
         return RemoteValidationFieldIdentifierFactory.TryCreate(_editContext.Model, candidatePath, out fieldIdentifier);
     }
 
