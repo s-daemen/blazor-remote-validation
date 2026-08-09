@@ -14,7 +14,7 @@
 
 <EditForm EditContext="_editContext" OnValidSubmit="SubmitAsync">
     <DataAnnotationsValidator />
-    <RemoteValidator @ref="_remoteValidator" Mapper="_mapper" />
+    <RemoteValidationErrors @ref="_remoteValidator" PathMapper="_mapper" />
 
     <ValidationSummary class="text-danger mb-3" />
 
@@ -188,7 +188,7 @@
 
     private readonly List<TranslatedFailure> _translatedFailures = [];
     private EditContext _editContext = default!;
-    private RemoteValidator? _remoteValidator;
+    private RemoteValidationErrors? _remoteValidator;
     private string _lastRequestJson = "Submit the form to inspect the request payload.";
 
     protected override void OnInitialized()
@@ -201,7 +201,7 @@
         var request = MapToRequest(_form);
         var failures = SimulateRemoteValidation(request);
 
-        _remoteValidator?.DisplayErrors(request, failures);
+        _remoteValidator?.ApplyFailures(request, failures);
 
         _lastRequestJson = System.Text.Json.JsonSerializer.Serialize(
             request,
