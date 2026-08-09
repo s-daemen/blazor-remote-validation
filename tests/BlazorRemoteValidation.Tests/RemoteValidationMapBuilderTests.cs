@@ -11,38 +11,38 @@ public sealed class RemoteValidationMapBuilderTests
         .Build();
 
     [Fact]
-    public void Maps_regular_and_nested_properties()
+    public void Map_WhenPropertiesAreRegularAndNested_ReturnsMappedFieldPaths()
     {
         Assert.Equal("DisplayName", _mapper.Map("Customer.Name"));
         Assert.Equal("Address.Street", _mapper.Map("ShippingAddress.Street"));
     }
 
     [Fact]
-    public void Maps_collection_indices_from_expression_templates()
+    public void Map_WhenUsingExpressionTemplatesForCollectionIndices_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[3].ProductCode", _mapper.Map("LineItems[3].Sku"));
     }
 
     [Fact]
-    public void Maps_collection_quantity_indices_from_expression_templates()
+    public void Map_WhenUsingExpressionTemplatesForCollectionQuantityIndices_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[5].Quantity", _mapper.Map("LineItems[5].Quantity"));
     }
 
     [Fact]
-    public void Maps_collection_indices_from_raw_wildcard_templates_after_normalizing_path_tokens()
+    public void Map_WhenUsingRawWildcardTemplatesAfterNormalizingPathTokens_ReturnsMappedFieldPath()
     {
         Assert.Equal("Lines[7].Quantity", _mapper.Map("LineItems.[7].Quantity"));
     }
 
     [Fact]
-    public void Returns_null_for_unmapped_paths()
+    public void Map_WhenPathIsUnmapped_ReturnsNull()
     {
         Assert.Null(_mapper.Map("ShippingAddress.Postcode"));
     }
 
     [Fact]
-    public void For_maps_base_and_derived_properties_with_shared_mapper()
+    public void For_WhenMappingBaseAndDerivedPropertiesWithSharedMapper_MapsBothPaths()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
@@ -56,7 +56,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void For_allows_chaining_back_and_forth_between_types()
+    public void For_WhenChainingBackAndForthBetweenTypes_MapsCurrentTypeAndReturnsNullForUnmappedPath()
     {
         var mapper = RemoteValidationMapBuilder
             .For<CheckoutRequest, CheckoutFormModel>()
@@ -71,7 +71,7 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void Maps_polymorphic_contact_paths_to_their_matching_sub_type_mappers()
+    public void Map_WhenUsingPolymorphicContactPaths_ReturnsExpectedFieldPaths()
     {
         var mapper = RemoteValidationMapBuilder
             .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
@@ -92,6 +92,61 @@ public sealed class RemoteValidationMapBuilderTests
         Assert.Equal("Contact.FirstName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.FirstName"));
         Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.LastName"));
     }
+
+    [Fact]
+    public void TryMap_WhenRemotePropertyPrefixDoesNotMatch_ReturnsFalse()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Other.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void TryMap_WhenSourceInstanceIsNotExpectedType_ReturnsFalse()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new object(), "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void TryMap_WhenPolymorphicPropertyValueIsNull_ReturnsFalse()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest(), "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void TryMap_WhenNoPolymorphicCaseMatchesRuntimeType_ReturnsFalse()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.Name", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    [Fact]
+    public void TryMap_WhenNoMappingInMatchingCaseMatchesRemainder_ReturnsFalse()
+    {
+        var mapper = CreatePolymorphicMapper();
+
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Postcode", out var fieldPath));
+        Assert.Null(fieldPath);
+    }
+
+    private static IRemoteValidationMapper<PolymorphicCheckoutRequest, PolymorphicCheckoutForm> CreatePolymorphicMapper()
+        => RemoteValidationMapBuilder
+            .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
+            .MapPolymorphic(request => request.Contact, form => form.Contact, poly =>
+            {
+                poly.Map<Organisation, OrganisationVm>()
+                    .Map(x => x.Name, x => x.OrganisationName);
+            })
+            .Build();
 
     private sealed class DiscountedCheckoutRequest : CheckoutRequest
     {
