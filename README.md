@@ -24,6 +24,53 @@ It is especially useful when validation messages are emitted from a remote model
 
 The repository includes a sample Blazor app under the `samples/BlazorRemoteValidation.Sample` folder that demonstrates a minimal setup.
 
+### Example: defining a mapping profile
+
+```csharp
+public sealed class CheckoutRequestMappingProfile
+    : IRemoteValidationMappingProfile<CheckoutRequest, RemoteValidationFormModel>
+{
+    public void Configure(RemoteValidationMapBuilder<CheckoutRequest, RemoteValidationFormModel> builder)
+    {
+        builder.Map(request => request.Customer.Name, form => form.DisplayName);
+        builder.Map(request => request.ShippingAddress.City, form => form.Address.City);
+        builder.Map(request => request.LineItems[0].Sku, form => form.Lines[0].ProductCode);
+    }
+}
+```
+
+### Example: registering the mapper
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRemoteValidationMapper<CheckoutRequestMappingProfile, CheckoutRequest, RemoteValidationFormModel>();
+```
+
+### Example: alternative APIs
+
+```csharp
+var builder = new RemoteValidationMapBuilder<CheckoutRequest, RemoteValidationFormModel>();
+
+// Typed expression-based mappings
+builder.Map(request => request.Customer.Name, form => form.DisplayName);
+builder.Map(request => request.ShippingAddress.City, form => form.Address.City);
+builder.Map(request => request.LineItems[0].Sku, form => form.Lines[0].ProductCode);
+
+// String-based mappings
+builder.Map("Customer.Name", "DisplayName");
+builder.Map("ShippingAddress.City", "Address.City");
+builder.Map("LineItems[0].Sku", "Lines[0].ProductCode");
+```
+
+### Example: using it in a Blazor form
+
+```razor
+<EditForm EditContext="editContext">
+    <RemoteValidationErrors EditContext="editContext" PathMapper="mapper" />
+</EditForm>
+```
+
 ## Building and running
 
 Build the solution:
