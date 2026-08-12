@@ -116,7 +116,24 @@ public static class RemoteValidationFieldIdentifierFactory
         {
             IList list when index >= 0 && index < list.Count => list[index],
             Array array when index >= 0 && index < array.Length => array.GetValue(index),
+            IEnumerable enumerable when index >= 0 => GetValueFromEnumerable(enumerable, index),
             _ => null
         };
+
+        static object? GetValueFromEnumerable(IEnumerable enumerable, int targetIndex)
+        {
+            var currentIndex = 0;
+
+            foreach (var item in enumerable)
+            {
+                if (currentIndex == targetIndex)
+                {
+                    return item;
+                }
+                currentIndex++;
+            }
+
+            return null;
+        }
     }
 }
