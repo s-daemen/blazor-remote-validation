@@ -7,9 +7,9 @@ public sealed class RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDesti
 {
     private readonly List<RemoteValidationMapping> _mappings = [];
 
-    public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TValue>(
-        Expression<Func<TConcreteSource, TValue>> remoteProperty,
-        Expression<Func<TConcreteDestination, TValue>> field)
+    public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TSourceValue, TDestinationValue>(
+        Expression<Func<TConcreteSource, TSourceValue>> remoteProperty,
+        Expression<Func<TConcreteDestination, TDestinationValue>> field)
     {
         ArgumentNullException.ThrowIfNull(remoteProperty);
         ArgumentNullException.ThrowIfNull(field);

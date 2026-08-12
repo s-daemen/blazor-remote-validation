@@ -17,9 +17,9 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
 
     internal RemoteValidationMapBuilder(List<IRemoteValidationMappingRule> mappings) => _mappings = mappings;
 
-    public RemoteValidationMapBuilder<TSource, TDestination> Map<TValue>(
-        Expression<Func<TSource, TValue>> remoteProperty,
-        Expression<Func<TDestination, TValue>> field)
+    public RemoteValidationMapBuilder<TSource, TDestination> Map<TSourceValue, TDestinationValue>(
+        Expression<Func<TSource, TSourceValue>> remoteProperty,
+        Expression<Func<TDestination, TDestinationValue>> field)
     {
         ArgumentNullException.ThrowIfNull(remoteProperty);
         ArgumentNullException.ThrowIfNull(field);
