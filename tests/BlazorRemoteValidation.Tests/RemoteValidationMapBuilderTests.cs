@@ -87,10 +87,29 @@ public sealed class RemoteValidationMapBuilderTests
             })
             .Build();
 
-        Assert.Equal("Contact.OrganisationName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Name"));
-        Assert.Equal("Contact.VatNumber", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.VatNumber"));
-        Assert.Equal("Contact.FirstName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.FirstName"));
-        Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.LastName"));
+        Assert.Equal("Contact.OrganisationName", mapper.Map(new PolymorphicCheckoutForm { Contact = new OrganisationVm() }, "Contact.Name"));
+        Assert.Equal("Contact.VatNumber", mapper.Map(new PolymorphicCheckoutForm { Contact = new OrganisationVm() }, "Contact.VatNumber"));
+        Assert.Equal("Contact.FirstName", mapper.Map(new PolymorphicCheckoutForm { Contact = new PersonVm() }, "Contact.FirstName"));
+        Assert.Equal("Contact.LastName", mapper.Map(new PolymorphicCheckoutForm { Contact = new PersonVm() }, "Contact.LastName"));
+    }
+
+    [Fact]
+    public void Map_WhenPolymorphicCasesMapSameRemotePath_UsesDestinationRuntimeType()
+    {
+        var mapper = RemoteValidationMapBuilder
+            .For<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>()
+            .MapPolymorphic(request => request.Contact, form => form.Contact, poly =>
+            {
+                poly.Map<Organisation, OrganisationVm>()
+                    .Map(x => x.Name, x => x.OrganisationName);
+
+                poly.Map<Person, PersonVm>()
+                    .Map(x => x.Name, x => x.PersonName);
+            })
+            .Build();
+
+        Assert.Equal("Contact.OrganisationName", mapper.Map(new PolymorphicCheckoutForm { Contact = new OrganisationVm() }, "Contact.Name"));
+        Assert.Equal("Contact.PersonName", mapper.Map(new PolymorphicCheckoutForm { Contact = new PersonVm() }, "Contact.Name"));
     }
 
     [Fact]
@@ -98,12 +117,12 @@ public sealed class RemoteValidationMapBuilderTests
     {
         var mapper = CreatePolymorphicMapper();
 
-        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Other.Name", out var fieldPath));
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutForm { Contact = new OrganisationVm() }, "Other.Name", out var fieldPath));
         Assert.Null(fieldPath);
     }
 
     [Fact]
-    public void TryMap_WhenSourceInstanceIsNotExpectedType_ReturnsFalse()
+    public void TryMap_WhenDestinationInstanceIsNotExpectedType_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
@@ -112,20 +131,20 @@ public sealed class RemoteValidationMapBuilderTests
     }
 
     [Fact]
-    public void TryMap_WhenPolymorphicPropertyValueIsNull_ReturnsFalse()
+    public void TryMap_WhenPolymorphicDestinationPropertyValueIsNull_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
-        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest(), "Contact.Name", out var fieldPath));
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutForm(), "Contact.Name", out var fieldPath));
         Assert.Null(fieldPath);
     }
 
     [Fact]
-    public void TryMap_WhenNoPolymorphicCaseMatchesRuntimeType_ReturnsFalse()
+    public void TryMap_WhenNoPolymorphicCaseMatchesDestinationRuntimeType_ReturnsFalse()
     {
         var mapper = CreatePolymorphicMapper();
 
-        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Person() }, "Contact.Name", out var fieldPath));
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutForm { Contact = new PersonVm() }, "Contact.Name", out var fieldPath));
         Assert.Null(fieldPath);
     }
 
@@ -134,7 +153,7 @@ public sealed class RemoteValidationMapBuilderTests
     {
         var mapper = CreatePolymorphicMapper();
 
-        Assert.False(mapper.TryMap(new PolymorphicCheckoutRequest { Contact = new Organisation() }, "Contact.Postcode", out var fieldPath));
+        Assert.False(mapper.TryMap(new PolymorphicCheckoutForm { Contact = new OrganisationVm() }, "Contact.Postcode", out var fieldPath));
         Assert.Null(fieldPath);
     }
 
@@ -214,6 +233,7 @@ public sealed class RemoteValidationMapBuilderTests
 
     private sealed class Person : Contact
     {
+        public string Name { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
     }
@@ -227,6 +247,7 @@ public sealed class RemoteValidationMapBuilderTests
 
     private sealed class PersonVm : ContactVm
     {
+        public string PersonName { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
     }
