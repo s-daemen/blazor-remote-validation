@@ -3,9 +3,10 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Linq.Expressions;
 using System.Reflection;
+using BlazorRemoteValidation.Internal;
 using Microsoft.AspNetCore.Components.Forms;
 
-namespace BlazorRemoteValidation.Internal;
+namespace BlazorRemoteValidation;
 
 public static class RemoteValidationFieldIdentifierFactory
 {
