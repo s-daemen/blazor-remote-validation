@@ -30,9 +30,9 @@ public sealed class RemoteValidationServiceCollectionExtensionsTests
         var polymorphicMapper = serviceProvider.GetRequiredService<IRemoteValidationMapper<PolymorphicCheckoutRequest, PolymorphicCheckoutForm>>();
 
         Assert.Equal("Address.Street", checkoutMapper.Map("ShippingAddress.Street"));
-        Assert.Equal("DeliveryMethod.Hours", polymorphicMapper.Map(new PolymorphicCheckoutRequest
+        Assert.Equal("DeliveryMethod.Hours", polymorphicMapper.Map(new PolymorphicCheckoutForm
         {
-            DeliveryMethod = new ExpressDelivery { Hours = 4 }
+            DeliveryMethod = new ExpressDeliveryFormModel { Hours = 4 }
         }, "DeliveryMethod.Hours"));
     }
 

@@ -3,13 +3,13 @@ namespace BlazorRemoteValidation.Internal;
 internal sealed class RemotePolymorphicMappingRule<TSource, TDestination, TSourceProperty, TDestinationProperty>(
     IReadOnlyList<RemoteValidationPathSegment> sourcePropertySegments,
     IReadOnlyList<RemoteValidationPathSegment> destinationPropertySegments,
-    Func<TSource, TSourceProperty> sourcePropertyAccessor,
+    Func<TDestination, TDestinationProperty> destinationPropertyAccessor,
     IReadOnlyList<RemotePolymorphicCase> cases) : IRemoteValidationMappingRule
 {
     public bool TryMap(IReadOnlyList<RemoteValidationPathSegment> propertyPath, out string? fieldPath)
         => TryMap(null, propertyPath, out fieldPath);
 
-    public bool TryMap(object? sourceInstance, IReadOnlyList<RemoteValidationPathSegment> propertyPath, out string? fieldPath)
+    public bool TryMap(object? destinationInstance, IReadOnlyList<RemoteValidationPathSegment> propertyPath, out string? fieldPath)
     {
         if (!RemoteValidationPath.TryMatchPrefix(sourcePropertySegments, propertyPath, out var prefixCapturedIndices, out var remainderSegments))
         {
@@ -17,23 +17,23 @@ internal sealed class RemotePolymorphicMappingRule<TSource, TDestination, TSourc
             return false;
         }
 
-        if (sourceInstance is not TSource typedSource)
+        if (destinationInstance is not TDestination typedDestination)
         {
             fieldPath = null;
             return false;
         }
 
-        var sourcePropertyValue = sourcePropertyAccessor(typedSource);
-        if (sourcePropertyValue is null)
+        var destinationPropertyValue = destinationPropertyAccessor(typedDestination);
+        if (destinationPropertyValue is null)
         {
             fieldPath = null;
             return false;
         }
 
-        var concreteType = sourcePropertyValue.GetType();
+        var concreteDestinationType = destinationPropertyValue.GetType();
         foreach (var @case in cases)
         {
-            if (!@case.ConcreteSourceType.IsAssignableFrom(concreteType))
+            if (!@case.ConcreteDestinationType.IsAssignableFrom(concreteDestinationType))
             {
                 continue;
             }

@@ -22,5 +22,5 @@ public sealed class RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDesti
     }
 
     internal RemotePolymorphicCase Build()
-        => new(typeof(TConcreteSource), _mappings.ToArray());
+        => new(typeof(TConcreteSource), typeof(TConcreteDestination), _mappings.ToArray());
 }

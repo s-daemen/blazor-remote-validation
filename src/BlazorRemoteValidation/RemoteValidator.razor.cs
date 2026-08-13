@@ -58,7 +58,7 @@ public class RemoteValidationErrors : ComponentBase, IDisposable
 
         foreach (var failure in failures)
         {
-            var fieldIdentifier = TryResolveField(request, failure.PropertyPath, out var resolvedField)
+            var fieldIdentifier = TryResolveField(failure.PropertyPath, out var resolvedField)
                 ? resolvedField
                 : new FieldIdentifier(_editContext.Model, string.Empty);
 
@@ -68,7 +68,7 @@ public class RemoteValidationErrors : ComponentBase, IDisposable
         _editContext.NotifyValidationStateChanged();
     }
 
-    private bool TryResolveField(object? request, string? remotePath, out FieldIdentifier fieldIdentifier)
+    private bool TryResolveField(string? remotePath, out FieldIdentifier fieldIdentifier)
     {
         fieldIdentifier = default;
 
@@ -82,7 +82,7 @@ public class RemoteValidationErrors : ComponentBase, IDisposable
             return false;
         }
 
-        var candidatePath = PathMapper?.Map(request, remotePath) ?? remotePath;
+        var candidatePath = PathMapper?.Map(_editContext.Model, remotePath) ?? remotePath;
         return RemoteValidationFieldIdentifierFactory.TryCreate(_editContext.Model, candidatePath, out fieldIdentifier);
     }
 

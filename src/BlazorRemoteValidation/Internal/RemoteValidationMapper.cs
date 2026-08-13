@@ -12,10 +12,10 @@ internal sealed class RemoteValidationMapper<TSource, TDestination>(IEnumerable<
     public bool TryMap(string remotePropertyPath, out string? fieldPath)
         => TryMap(default(TSource), remotePropertyPath, out fieldPath);
 
-    public string? Map(object? sourceInstance, string remotePropertyPath)
-        => TryMap(sourceInstance, remotePropertyPath, out var fieldPath) ? fieldPath : null;
+    public string? Map(object? destinationInstance, string remotePropertyPath)
+        => TryMap(destinationInstance, remotePropertyPath, out var fieldPath) ? fieldPath : null;
 
-    public bool TryMap(object? sourceInstance, string remotePropertyPath, out string? fieldPath)
+    public bool TryMap(object? destinationInstance, string remotePropertyPath, out string? fieldPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(remotePropertyPath);
 
@@ -23,7 +23,7 @@ internal sealed class RemoteValidationMapper<TSource, TDestination>(IEnumerable<
 
         foreach (var mapping in _mappings)
         {
-            if (mapping.TryMap(sourceInstance, propertyPath, out fieldPath))
+            if (mapping.TryMap(destinationInstance, propertyPath, out fieldPath))
             {
                 return true;
             }

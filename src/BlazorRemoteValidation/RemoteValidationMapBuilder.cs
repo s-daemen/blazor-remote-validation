@@ -49,7 +49,7 @@ public sealed class RemoteValidationMapBuilder<TSource, TDestination>
         var builder = new RemotePolymorphicMapBuilder<TSource, TDestination, TSourceProperty, TDestinationProperty>(
             RemoteValidationPath.FromExpression(remoteProperty, useWildcardIndices: true),
             RemoteValidationPath.FromExpression(field, useWildcardIndices: true),
-            remoteProperty.Compile());
+            field.Compile());
 
         configure(builder);
         _mappings.Add(builder.Build());

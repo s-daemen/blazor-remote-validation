@@ -7,16 +7,16 @@ public sealed class RemotePolymorphicMapBuilder<TSource, TDestination, TSourcePr
     private readonly List<Func<RemotePolymorphicCase>> _cases = [];
     private readonly IReadOnlyList<RemoteValidationPathSegment> _sourcePropertySegments;
     private readonly IReadOnlyList<RemoteValidationPathSegment> _destinationPropertySegments;
-    private readonly Func<TSource, TSourceProperty> _sourcePropertyAccessor;
+    private readonly Func<TDestination, TDestinationProperty> _destinationPropertyAccessor;
 
     internal RemotePolymorphicMapBuilder(
         IReadOnlyList<RemoteValidationPathSegment> sourcePropertySegments,
         IReadOnlyList<RemoteValidationPathSegment> destinationPropertySegments,
-        Func<TSource, TSourceProperty> sourcePropertyAccessor)
+        Func<TDestination, TDestinationProperty> destinationPropertyAccessor)
     {
         _sourcePropertySegments = sourcePropertySegments;
         _destinationPropertySegments = destinationPropertySegments;
-        _sourcePropertyAccessor = sourcePropertyAccessor;
+        _destinationPropertyAccessor = destinationPropertyAccessor;
     }
 
     public RemotePolymorphicCaseBuilder<TConcreteSource, TConcreteDestination> Map<TConcreteSource, TConcreteDestination>()
@@ -32,6 +32,6 @@ public sealed class RemotePolymorphicMapBuilder<TSource, TDestination, TSourcePr
         => new RemotePolymorphicMappingRule<TSource, TDestination, TSourceProperty, TDestinationProperty>(
             _sourcePropertySegments,
             _destinationPropertySegments,
-            _sourcePropertyAccessor,
+            _destinationPropertyAccessor,
             _cases.Select(f => f()).ToArray());
 }
